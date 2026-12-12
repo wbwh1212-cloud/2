@@ -146,6 +146,19 @@ body:not(.playing) .challenge-controls{display:none}
   .arrival-mark span{display:block;line-height:1.6;margin-top:3px}
   .feedback{white-space:normal;width:max-content;max-width:90vw}
   #navigation-line span{white-space:pre-line}
+  #mobile-task-toggle,#mobile-hole-level{display:none}
+  @media (pointer:coarse) and (max-width:700px) {
+    #mobile-task-toggle{display:block;position:absolute;top:var(--safe-top);left:12px;z-index:2;pointer-events:auto;min-height:38px;padding:5px 11px;background:#0a252df2}
+    .mission{display:none;position:absolute;left:12px;top:calc(var(--safe-top) + 46px);width:min(310px,calc(100vw - 85px));max-height:calc(100dvh - 145px);overflow:auto;pointer-events:auto;touch-action:pan-y}
+    body.mobile-task-open .mission,.mission:has(#chapter-next:not([hidden])),.mission:has(#park-routes:not([hidden])),.mission:has(#trial-clock:not([hidden])){display:block}
+    body:not(.mobile-task-open) .mission:has(#chapter-next:not([hidden])) > :not(#chapter-next):not(.park-routes),body:not(.mobile-task-open) .mission:has(#park-routes:not([hidden])) > :not(#chapter-next):not(.park-routes){display:none}
+    .hud-actions{margin-left:auto}
+    #wardrobe-game,#hud-status{display:none!important}
+    #mobile-hole-level{display:block;position:fixed;z-index:2;pointer-events:none;transform:translate(-50%,-100%);padding:3px 9px;border-radius:12px;background:#082430d9;color:#e8fff4;font-weight:800;font-size:.79rem;text-shadow:0 1px 3px #071f29;white-space:nowrap}
+    body:not(.playing) #mobile-hole-level{display:none}
+    #mouth-skills{bottom:var(--safe-bottom)}
+    #skill-status{display:none}
+  }
 </style>
 </head>
 <body>
@@ -178,6 +191,7 @@ body:not(.playing) .challenge-controls{display:none}
 </main>
 <div class="hud" id="hud" hidden>
   <div class="hud-top">
+    <button class="button" id="mobile-task-toggle" type="button" aria-expanded="false" aria-label="展开任务">任务</button>
     <section class="mission" aria-label="当前任务"><div class="mission-heading"><span id="chapter-number"></span><b id="area"></b><span id="trial-clock" hidden aria-label="剩余时间"></span></div><p class="region" id="region"></p><ul class="goal-list" id="goals"></ul><div class="progress" aria-hidden="true"><i id="progress"></i></div><p class="hint" id="hint"><span id="objective-hint"></span><span id="nearby-hint" hidden></span></p><p class="navigation-line" id="navigation-line" hidden><b aria-hidden="true"></b><span></span></p><p class="challenge-note" id="challenge-note" hidden></p><p id="expedition-note" hidden></p>
       <button class="button" id="untrack" hidden type="button">返回主线指引</button>
       <span id="pace-clock" hidden></span>
@@ -207,6 +221,7 @@ body:not(.playing) .challenge-controls{display:none}
     <div class="map" id="hud-map"><canvas id="radar" width="136" height="136" aria-label="小地图"></canvas><button id="ocean-map-scope" type="button" hidden>看附近</button></div>
   </div>
 </div>
+<div id="mobile-hole-level" aria-label="黑洞体型等级"></div>
 <div class="feedback" id="feedback" aria-hidden="true"></div>
 <div class="arrival-mark" id="arrival-mark" hidden role="status"><strong>踏上草坡</strong><span>海洋手记已归档 · 地表尺度</span></div>
 <div id="swallow-combo" hidden aria-hidden="true"></div>
@@ -17107,6 +17122,15 @@ function frame() {
   const menuView = phase === 'menu' || (phase === 'wardrobe' && beforeWardrobe === 'menu') || (phase === 'journal' && beforeJournal === 'menu');
   camera.lookAt(cameraX,0,cameraZ - (menuView ? 5 : 0));
   camera.updateMatrixWorld();
+  if (mobile.matches && innerWidth<=700 && phase==='playing') {
+    const projectedRadius = Math.abs(projectHole());
+    const label = el('mobile-hole-level');
+    const level = sizeLevel(run.radius,starterSize()).level;
+    const text = `等级 ${level}`;
+    if (label.textContent!==text) label.textContent=text;
+    label.style.left = `${Math.max(38,Math.min(innerWidth-38,screenHole.x))}px`;
+    label.style.top = `${Math.max(78,Math.min(innerHeight-40,screenHole.y-Math.max(20,projectedRadius*.72)-9))}px`;
+  }
   if (!reduceMotion && (phase === 'playing' || phase === 'complete')) {
     swirl = THREE.MathUtils.damp(swirl,Math.min(1,falling.length*.43),9,dt);
     const screenRadius = projectHole();
@@ -17210,6 +17234,13 @@ el('trial-board-close').addEventListener('click',closeTrialBoard);
 el('pause').addEventListener('click',pauseGame);
 el('chapter-next').addEventListener('click',() => {
   if (phase==='playing' && canEnterNextChapter()) enterNextChapter(chapterIndex);
+});
+el('mobile-task-toggle').addEventListener('click',()=>{
+  const open=document.body.classList.toggle('mobile-task-open');
+  const button=el('mobile-task-toggle');
+  button.setAttribute('aria-expanded',String(open));
+  button.setAttribute('aria-label',open?'收起任务':'展开任务');
+  button.textContent=open?'收起':'任务';
 });
 el('wardrobe-menu').addEventListener('click',openWardrobe);
 el('wardrobe-game').addEventListener('click',openWardrobe);
